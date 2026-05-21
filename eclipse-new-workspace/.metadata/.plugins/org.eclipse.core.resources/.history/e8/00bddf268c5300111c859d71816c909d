@@ -1,0 +1,123 @@
+package com.example.fitness;
+
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import jakarta.transaction.Transactional;
+
+@Service
+@Transactional
+public class AchievementService {
+
+	private static final Logger log = LoggerFactory.getLogger(AchievementService.class);
+	
+	@Autowired
+	private AchievementRepository achievementRepository;
+	
+	@Autowired
+	private UserAchievementRepository userAchievementRepository;
+	
+	@Autowired
+	private UserRepository userRepository;
+	
+	// инициализация достижений для пользователя
+	public void initializeUserAchievements(Long userId) {
+		User user = userRepository.findById(userId)
+				.orElseThrow( () -> new IllegalArgumentException("пользователь с ID " + userId + " не найден"));
+		List<Achievement> allAchievements = achievementRepository.findByIsHiddenFalse();
+		
+		for (Achievement achievement : allAchievements) {
+			Optional<UserAchievement> existing = userAchievementRepository
+					.findByUserIdAndAchievementId(userId, achievement.getId());
+			if (existing.isEmpty()) {
+				UserAchievement userAchievement = new UserAchievement(user, achievement);
+				userAchievementRepository.save(userAchievement);
+			}
+		}
+		
+		log.info("инициализированы достижения для пользователя с ID={}", userId);
+	}
+	
+	// получение всех достижений пользователя с группировкой по категориям
+	public AchievementSummary getUserAchievements(Long userId) {
+		if (!userRepository.existsById(userId)) {
+			throw new IllegalArgumentException("пользователль с ID" + userId + " не найден");
+		}
+		
+		List<UserAchievement> allUserAchievements = userAchievementRepository.findByUserIdWithAchievement(userId);
+		List<UserAchievementDTO> allDtos = allUserAchievements.stream()
+                .map(UserAchievementDTO::new)
+                .collect(Collectors.toList());
+		
+		AchievementSummary summary = new AchievementSummary();
+		summary.setTotalAchievements(allUserAchievements.size());
+		summary.setEarnedAchievements( (int) allUserAchievements.stream()
+				.filter(UserAchievement::getIsEarned).count());
+		
+		for (String category : new String[] {"ДИСТАНЦИЯ", "ТРЕНИРОВКИ", "СИЛА", "ВЫНОСЛИВОСТЬ"}) {
+			
+			List<UserAchievement> categoryAchievements = userAchievementRepository.findByUserIdAndCategoryWithAchievement(userId, category);
+			
+			CategoryProgress categoryProgress  = new CategoryProgress();
+			categoryProgress.setCategory(category);
+			categoryProgress.setTotal(categoryAchievements.size());
+			categoryProgress.setEarned( (int) categoryAchievements.stream()
+					.filter(UserAchievement::getIsEarned).count());
+			categoryProgress.setAchievements(categoryAchievements);
+			
+			summary.getCategories().add(categoryProgress);
+		}
+		return summary;
+	}
+	
+	// обновление прогресса достижения
+	/*public UserAchievement updateAchievementProgress(Long userId, Long achievementId, Integer progress) {
+		UserAchievement userAchievement = userAchievementRepository
+				.findByUserIdAndAchievementId(achievementId, achievementId)
+				.orElseThrow( () -> new IllegalArgumentException("достижение не найдено"));
+		userAchievement.setProgressValue(progress);
+		UserAchievement updated = userAchievementRepository.save(userAchievement);
+		if (updated.getIsEarned()) {
+			log.info("пользователь получил достижение: UserID={}, Achievement={}",
+					userId, updated.getAchievement().getTitle());
+		}
+		return updated;
+	}*/
+	
+	public UserAchievement updateAchievementProgress(Long userId, Long achievementId, Integer progress) {
+	    UserAchievement userAchievement = userAchievementRepository
+	            .findByUserIdAndAchievementIdWithAchievement(userId, achievementId) // изменили
+	            .orElseThrow(() -> new IllegalArgumentException("достижение не найдено"));
+	    userAchievement.setProgressValue(progress);
+	    return userAchievementRepository.save(userAchievement);
+	}
+	
+	// получение достигнутых достижений пользователя
+	//public List<UserAchievement> getEarnedAchievements(Long userId) {
+		//return userAchievementRepository.findByUserIdAndIsEarnedTrue(userId);
+	//}
+	
+	public List<UserAchievement> getEarnedAchievements(Long userId) {
+	    return userAchievementRepository.findEarnedWithAchievementByUserId(userId);
+	}
+	
+	// получение статистики достижений
+	public AchievementStats getAchievementStats(Long userId) {
+		Long totalEarned = userAchievementRepository.countEarnedAchievementsByUserId(userId);
+		List<UserAchievement> allAchievements = userAchievementRepository.findByUserId(userId);
+		
+		AchievementStats stats = new AchievementStats();
+		stats.setTotalAchievements(allAchievements.size());
+		stats.setEarnedAchievements(totalEarned != null ? totalEarned.intValue() : 0);
+		stats.setCompletionRate(allAchievements.isEmpty() ? 0 : 
+			(double) stats.getEarnedAchievements() / stats.getTotalAchievements() * 100);
+		return stats;
+	}
+}

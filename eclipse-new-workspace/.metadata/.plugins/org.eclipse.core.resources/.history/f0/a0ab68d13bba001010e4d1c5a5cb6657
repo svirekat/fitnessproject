@@ -1,0 +1,104 @@
+package com.example.fitness;
+
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import jakarta.transaction.Transactional;
+
+@Service
+@Transactional
+public class AchievementCheckerService {
+
+	private static final Logger log = LoggerFactory.getLogger(AchievementCheckerService.class);
+	
+	@Autowired
+	private UserAchievementRepository userAchievementRepository;
+	
+	@Autowired
+	private WorkoutRepository workoutRepository;
+	
+	//@Autowired
+	//private UserRepository userRepository;
+	
+	// проверка и обновление всех достижений пользователя
+	public void checkAllAchievements(Long userId) {
+		List<UserAchievement> userAchievements = userAchievementRepository.findByUserId(userId);
+		
+		for (UserAchievement userAchievement : userAchievements) {
+			if (!userAchievement.getIsEarned()) {
+				checkSpecificAchievement(userId, userAchievement);
+			}
+		}
+		log.info("проверены все достижения для пользователя ID={}", userId);
+	}
+	
+	// проверка конкретного достижения
+	private void checkSpecificAchievement(Long userId, UserAchievement userAchievement) {
+		Achievement achievement = userAchievement.getAchievement();
+		String category = achievement.getCategory();
+		
+		switch(category) {
+		case "ДИСТАНЦИЯ":
+			checkDistanceAchievements(userId, userAchievement);
+			break;
+		case "ТРЕНИРОВКИ":
+			checkWorkoutAchievements(userId, userAchievement);
+			break;
+		case "ВЕС":
+			checkWeightAchievements(userId, userAchievement);
+			break;
+		case "ДРУГОЕ":
+			checkOtherAchievements(userId, userAchievement);
+		}
+	}
+	
+	private void checkWorkoutAchievements(Long userId, UserAchievement userAchievement) {
+		Achievement achievement = userAchievement.getAchievement();
+		String title = achievement.getTitle();
+		
+		List<Workout> workouts = workoutRepository.findByUserId(userId);
+		long totalWorkouts = workouts.size();
+		long completedWorkouts = workouts.stream().filter(Workout::getIsCompleted).count();
+		
+		if (title.contains("1 тренировку") && totalWorkouts >= 1) {
+			userAchievement.setProgressValue(1);
+		} else if (title.contains("10 тренировок") && totalWorkouts >= 10) {
+			userAchievement.setProgressValue((int) completedWorkouts);
+		} else if (title.contains("50 тренировок") && totalWorkouts >= 50) {
+			userAchievement.setProgressValue((int) completedWorkouts);
+		} else if (title.contains("100 тренировок") && totalWorkouts >= 100) {
+			userAchievement.setProgressValue((int) completedWorkouts);
+		}
+		userAchievementRepository.save(userAchievement);
+	}
+	
+	private void checkDistanceAchievements(Long userId, UserAchievement userAchievement) {
+		// !!!
+		userAchievementRepository.save(userAchievement);
+	}
+	
+	private void checkWeightAchievements(Long userId, UserAchievement userAchievement) {
+		// !!!
+		userAchievementRepository.save(userAchievement);
+	}
+	
+	private void checkOtherAchievements(Long userId, UserAchievement userAchievement) {
+		// !!!
+		userAchievementRepository.save(userAchievement);
+	}
+	
+	@Async
+	public void checkAchievementsAfterWorkout(Long userId) {
+		try {
+			Thread.sleep(1000);
+			checkAllAchievements(userId);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+}

@@ -1,0 +1,78 @@
+package com.example.fitness;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.Valid;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/user")
+public class UserController {
+    
+	@Autowired
+    private AuthService authService;
+	
+    @GetMapping("/profile")
+    public Map<String, Object> getProfile() {
+        Map<String, Object> response = new HashMap<>();
+        User currentUser = authService.getCurrentUser(); 
+        
+        if (currentUser != null) {
+        	response.put("success", true);
+        	response.put("profile", currentUser);
+        } else {
+        	response.put("success", false);
+        	response.put("message", "пользователь не авторизован");
+        }
+        return response;
+    }
+    
+    // обновление профиля
+    @PutMapping("/profile")
+    public Map<String, Object> updateProfile(@Valid @RequestBody  UserProfileUpdateRequest profileUpdate) {
+    	Map<String, Object> response = new HashMap<>();
+    	
+    	User currentUser = authService.getCurrentUser(); 
+    	
+    	if (currentUser != null) {
+    		try {
+    			if (profileUpdate.getUsername() != null) {
+    				currentUser.setUsername(profileUpdate.getUsername());
+    			}
+    			if (profileUpdate.getAge() != null) {
+    				currentUser.setAge(profileUpdate.getAge());
+    			}
+    			if (profileUpdate.getGender() != null) {
+    				currentUser.setGender(profileUpdate.getGender());
+    			}
+    			if (profileUpdate.getHeight() != null) {
+    				currentUser.setHeight(profileUpdate.getHeight());
+    			}
+    			if (profileUpdate.getWeight() != null) {
+    				currentUser.setWeight(profileUpdate.getWeight());
+    			}
+    			if (profileUpdate.getFitnessLevel() != null) {
+    				currentUser.setFitnessLevel(profileUpdate.getFitnessLevel());
+    			}
+    			
+    			User updateUser = authService.updateUser(currentUser);
+    			
+    			response.put("success", true);
+    			response.put("message", "Профиль успешно обновлён!");
+    			response.put("profile", updateUser);
+    			
+    		} catch(RuntimeException e) {
+    			response.put("success", false);
+    			response.put("message", e.getMessage());
+    		}
+    	}
+    	else {
+    		response.put("success", false);
+			response.put("message", "Пользователь не авторизован");
+    	}
+    	return response;
+    }
+}

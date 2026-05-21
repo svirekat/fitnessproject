@@ -1,0 +1,28 @@
+// Вспомогательные методы
+    public Double calculateVolume() {
+        if (weightKg == null  setsCount == null  repsCount == null) {
+            return 0.0;
+        }
+        return weightKg * setsCount * repsCount;
+    }
+    
+    public boolean isStrengthExercise() {
+        return exercise != null && exercise.getType() == ExerciseType.STRENGTH;
+    }
+    
+    public boolean isCardioExercise() {
+        return exercise != null && exercise.getType() == ExerciseType.CARDIO;
+    }
+    
+    @Override
+    public String toString() {
+        return "WorkoutExercise{" +
+                "id=" + id +
+                ", exercise=" + (exercise != null ? exercise.getName() : "null") +
+                ", weightKg=" + weightKg +
+                ", setsCount=" + setsCount +
+                ", repsCount=" + repsCount +
+                ", isPersonalRecord=" + isPersonalRecord +
+                '}';
+    }
+}

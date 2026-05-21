@@ -1,0 +1,31 @@
+package com.example.fitness;
+
+import java.time.LocalDateTime;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
+
+@Entity
+@Table(name = "workouts")
+public class Workout {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+	
+	@NotBlank(message = "Название тренировки обязательно")
+	@Size(min = 1, max = 100, message = "Название тренировки должно быть от 1 до 100 символов")
+	@Column(nullable = false, length = 100)
+	private String title;
+	
+	@Size(max = 500, message = "Описание не должно превышать 500 символов")
+	@Column(length = 500)
+	private String description;
+	
+	@NotNull(message = "дата и время тренировки обязательны")
+	@Column(name = "workout_date", nullable = false)
+	private LocalDateTime workoutDate;
+	
+	@Size(max = 100, message = "место тренировки не должно превышать 100 символов")
+	private String location;
+}

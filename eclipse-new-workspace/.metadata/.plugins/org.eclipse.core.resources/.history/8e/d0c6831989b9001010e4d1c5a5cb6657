@@ -1,0 +1,45 @@
+package com.example.fitness;
+
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/userus/{userId}/achievements")
+public class AchievementController {
+
+	@Autowired
+	private AchievementService achievementService;
+	
+	// инициализация достижения 
+	@PostMapping("/initialize")
+	public ResponseEntity<?> initializeAchievements(@PathVariable Long userId) {
+		try {
+			achievementService.initializeUserAchievements(userId);
+			return ResponseEntity.ok().body(Map.of("message", "достижения успешно инициализированы"));
+		} catch(IllegalArgumentException e) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+		}
+	}
+	
+	@GetMapping
+	public ResponseEntity<?> getUserAchievements(@PathVariable Long userId) {
+		try {
+			AchievementSummary summary = achievementService.getUserAchievements(userId);
+			return ResponseEntity.ok(summary);
+		}
+	}
+	
+	// получение всех выполненных достижений
+	@GetMapping("/earned")
+	public ResponseEntity<?> getEarnedAchievements(@PathVariable Long userId) {
+		try {
+			List<UserAchievemenT> earnedAchievements = achievementService.getEarnedAchievements(userId);
+			return ResponseEntity.ok(earnedAchievements);
+		} catch(IllegalArgumentException e) {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+		}
+}

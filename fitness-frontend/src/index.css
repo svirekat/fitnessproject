@@ -1,0 +1,201 @@
+:root {
+  /* Светлая тема (по умолчанию) */
+  --text: #3b1e6b;        /* тёмно-фиолетовый для обычного текста */
+  --text-muted: #6b4d8f;  /* приглушённый фиолетовый */
+  --text-h: #260e47;      /* очень тёмный для заголовков */
+  --bg-body: linear-gradient(145deg, #f3edfc 0%, #e9defa 100%);
+  --bg-card: #ffffff;
+  --bg-input: #ffffff;
+  --border: #d9caf0;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-bg: rgba(124, 58, 237, 0.1);
+  --shadow: rgba(0, 0, 0, 0.08) 0 4px 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #d9caf0;
+    --text-muted: #b9a9da;
+    --text-h: #f3edfc;
+    --bg-body: linear-gradient(145deg, #1f1a2e 0%, #2d2446 100%);
+    --bg-card: #2a2340;
+    --bg-input: #2a2340;
+    --border: #4a3a6e;
+    --accent: #a78bfa;
+    --accent-hover: #c4b5fd;
+    --shadow: rgba(0, 0, 0, 0.4) 0 4px 12px;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg-body);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+#root {
+  width: 1126px;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  border-inline: 1px solid var(--border);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: transparent; /* фон уже у body */
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+p, span, li, label, .form-label, .card-text, .text-muted {
+  color: var(--text);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+/* ===== КАРТОЧКИ ===== */
+.card {
+  background: var(--bg-card);
+  border: none;
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+}
+.card-header {
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+.card-title, .card-header h5 {
+  color: var(--text-h);
+}
+
+/* ===== ИНПУТЫ И СЕЛЕКТЫ ===== */
+.form-control, .form-select {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 10px 16px;
+  color: var(--text);
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+  outline: none;
+}
+
+/* ===== КНОПКИ (все фиолетовые, белый текст) ===== */
+.btn {
+  border-radius: 40px;
+  padding: 8px 20px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.btn-sm {
+  border-radius: 30px;
+  padding: 5px 16px;
+}
+
+.btn-primary, .btn-success, .btn-danger, .btn-warning, .btn-info,
+.btn-outline-primary:hover, .btn-outline-success:hover, .btn-outline-danger:hover,
+.btn-secondary {
+  background-color: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: white !important;
+}
+.btn-primary:hover, .btn-success:hover, .btn-danger:hover,
+.btn-warning:hover, .btn-info:hover, .btn-secondary:hover,
+.btn-outline-primary:hover, .btn-outline-success:hover, .btn-outline-danger:hover {
+  background-color: var(--accent-hover) !important;
+  border-color: var(--accent-hover) !important;
+  color: white !important;
+}
+
+/* outline кнопки (без заливки) */
+.btn-outline-primary, .btn-outline-success, .btn-outline-danger {
+  background-color: transparent !important;
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+.btn-outline-primary:hover, .btn-outline-success:hover, .btn-outline-danger:hover {
+  background-color: var(--accent) !important;
+  color: white !important;
+}
+
+/* кнопка "Выйти" в навбаре */
+.btn-outline-light {
+  border-color: white !important;
+  color: white !important;
+}
+.btn-outline-light:hover {
+  background-color: white !important;
+  color: var(--accent) !important;
+}
+
+/* вторичная серая кнопка (редко) */
+.btn-secondary {
+  background-color: #9f8bc9 !important;
+  border-color: #9f8bc9 !important;
+}
+.btn-secondary:hover {
+  background-color: #8b76b5 !important;
+}
+
+/* ===== НАВБАР ===== */
+.navbar {
+  background-color: rgba(124, 58, 237, 0.9) !important;
+  backdrop-filter: blur(10px);
+  border-radius: 0 0 20px 20px;
+}
+.navbar .navbar-brand,
+.navbar .nav-link,
+.navbar .navbar-text {
+  color: white !important;
+}
+.navbar .nav-link:hover {
+  color: #f0eaff !important;
+}
+
+/* ===== ПРОГРЕСС-БАРЫ, БЕЙДЖИ ===== */
+.progress-bar {
+  background-color: var(--accent) !important;
+}
+.badge.bg-success, .badge.bg-primary, .badge.bg-info {
+  background-color: var(--accent) !important;
+}
+.badge.bg-secondary {
+  background-color: #9f8bc9 !important;
+}
+
+/* ===== ДРУГОЕ ===== */
+.list-group-item {
+  background-color: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+.alert {
+  border-radius: 20px;
+}
+code, .counter {
+  background: var(--accent-bg);
+  color: var(--text-h);
+  border-radius: 8px;
+  padding: 4px 8px;
+}

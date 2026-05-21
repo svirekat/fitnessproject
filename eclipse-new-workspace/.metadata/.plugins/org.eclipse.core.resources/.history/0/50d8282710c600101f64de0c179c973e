@@ -1,0 +1,296 @@
+package com.example.fitness;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import jakarta.transaction.Transactional;
+
+@Service
+@Transactional
+public class AchievementCheckerService {
+
+	private static final Logger log = LoggerFactory.getLogger(AchievementCheckerService.class);
+	
+	@Autowired
+	private UserAchievementRepository userAchievementRepository;
+	
+	@Autowired
+	private WorkoutRepository workoutRepository;
+	
+	@Autowired
+	private WorkoutExerciseRepository workoutExerciseRepository;
+	
+	@Autowired
+	private ExerciseRepository exerciseRepository;
+	
+	
+	//
+	private double calculateTotalVolume(List<WorkoutExercise> exercises) {
+		return exercises.stream()
+				.mapToDouble(WorkoutExercise::calculateVolume)
+				.sum();
+	}
+	
+	private double calculateWeightProgress(Long userId) {
+		List<WorkoutExercise> strengthExercises = WorkoutExerciseRepository.findStrengthExercisesByUserId()
+	}
+	
+	// проверка и обновление всех достижений пользователя
+	public void checkAllAchievements(Long userId) {
+		List<UserAchievement> userAchievements = userAchievementRepository.findByUserId(userId);
+		
+		for (UserAchievement userAchievement : userAchievements) {
+			if (!userAchievement.getIsEarned()) {
+				checkSpecificAchievement(userId, userAchievement);
+			}
+		}
+		log.info("проверены все достижения для пользователя ID={}", userId);
+	}
+	
+	
+	// проверка конкретного достижения
+	private void checkSpecificAchievement(Long userId, UserAchievement userAchievement) {
+		Achievement achievement = userAchievement.getAchievement();
+		String category = achievement.getCategory();
+		
+		switch(category) {
+		case "ДИСТАНЦИЯ":
+			checkDistanceAchievements(userId, userAchievement);
+			break;
+		case "ТРЕНИРОВКИ":
+			checkWorkoutAchievements(userId, userAchievement);
+			break;
+		case "СИЛА":
+			checkStrengthAchievements(userId, userAchievement);
+			break;
+		case "ВЫНОСЛИВОСТЬ":
+			checkEnduranceAchievements(userId, userAchievement);
+		}
+	}
+	
+	private void checkWorkoutAchievements(Long userId, UserAchievement userAchievement) {
+		Achievement achievement = userAchievement.getAchievement();
+		String title = achievement.getTitle();
+		
+		List<Workout> workouts = workoutRepository.findByUserId(userId);
+		long totalWorkouts = workouts.size();
+		long completedWorkouts = workouts.stream().filter(Workout::getIsCompleted).count();
+		
+		if (title.contains("1 тренировку") && totalWorkouts >= 1) {
+			userAchievement.setProgressValue(1);
+		} else if (title.contains("10 тренировок") && totalWorkouts >= 10) {
+			userAchievement.setProgressValue((int) completedWorkouts);
+		} else if (title.contains("50 тренировок") && totalWorkouts >= 50) {
+			userAchievement.setProgressValue((int) completedWorkouts);
+		} else if (title.contains("100 тренировок") && totalWorkouts >= 100) {
+			userAchievement.setProgressValue((int) completedWorkouts);
+		}
+		userAchievementRepository.save(userAchievement);
+	}
+	
+	private void checkDistanceAchievements(Long userId, UserAchievement userAchievement) {
+		Achievement achievement = userAchievement.getAchievement();
+		String title = achievement.getTitle();
+		
+		List<WorkoutExercise> distanceExercises = workoutExerciseRepository
+				.findByUserIdAndExerciseType(userId, ExerciseType.DISTANCE );
+		
+		Optional<Exercise> running = findExerciseByName("Бег");
+		Optional<Exercise> cycling = findExerciseByName("Велосипед");
+		Optional<Exercise> swimming = findExerciseByName("Плавание");
+		
+		double totalDistance =  distanceExercises.stream()
+				.mapToDouble(we -> we.getDistanceKm() != null ? we.getDistanceKm() : 0.0)
+				.sum();
+		
+		double runningDistance = running
+				.flatMap(ex -> workoutExerciseRepository.findByUserIdAndExerciseId(userId, ex.getId()))
+				.map(list -> list.stream().mapToDouble(we -> we.getDistanceKm() != null ? we.getDistanceKm() : 0.0)
+				.sum())
+				.orElse(0.0);
+		
+		double cyclingDistance = cycling
+				.flatMap(ex -> workoutExerciseRepository.findByUserIdAndExerciseId(userId, ex.getId()))
+				.map(list -> list.stream().mapToDouble(we -> we.getDistanceKm() != null ? we.getDistanceKm() : 0.0)
+				.sum())
+				.orElse(0.0);
+		
+		double swimmingDistance = swimming
+				.flatMap(ex -> workoutExerciseRepository.findByUserIdAndExerciseId(userId, ex.getId()))
+				.map(list -> list.stream().mapToDouble(we -> we.getDistanceKm() != null ? we.getDistanceKm() : 0.0)
+				.sum())
+				.orElse(0.0);
+		
+		if (title.contains("5 км") && totalDistance >= 5) {
+			userAchievement.setProgressValue( (int) totalDistance);
+		}
+		if (title.contains("10 км") && totalDistance >= 10) {
+			userAchievement.setProgressValue( (int) totalDistance);
+		}
+		if (title.contains("50 км") && totalDistance >= 50) {
+			userAchievement.setProgressValue( (int) totalDistance);
+		}
+		if (title.contains("100 км") && totalDistance >= 100) {
+			userAchievement.setProgressValue( (int) totalDistance);
+		}
+		if (title.contains("500 км") && totalDistance >= 500) {
+			userAchievement.setProgressValue( (int) totalDistance);
+		}
+		
+		if (title.contains("бег: 5 км") && runningDistance >= 5) {
+			userAchievement.setProgressValue( (int) runningDistance);
+		}
+		if (title.contains("бег: 20 км") && runningDistance >= 20) {
+			userAchievement.setProgressValue( (int) runningDistance);
+		}
+		
+		if (title.contains("плавание: 10 км") && swimmingDistance >= 10) {
+			userAchievement.setProgressValue( (int) swimmingDistance);
+		}
+		if (title.contains("плавание: 20 км") && swimmingDistance >= 20) {
+			userAchievement.setProgressValue( (int) swimmingDistance);
+		}
+		
+		if (title.contains("проедьте на велосипеде 10 км") && cyclingDistance >= 10) {
+			userAchievement.setProgressValue( (int) cyclingDistance);
+		}
+		if (title.contains("проедьте на велосипеде 20 км") && cyclingDistance >= 20) {
+			userAchievement.setProgressValue( (int) cyclingDistance);
+		}
+		
+		userAchievementRepository.save(userAchievement);
+	}
+	
+	
+	private void checkStrengthAchievements(Long userId, UserAchievement userAchievement) {
+		Achievement achievement = userAchievement.getAchievement();
+		String title = achievement.getTitle();
+		
+		List<WorkoutExercise> repsExercises = workoutExerciseRepository
+				.findByUserIdAndExerciseType(userId, ExerciseType.REPS );
+		List<WorkoutExercise> personalRecords = workoutExerciseRepository
+				.findPersonalRecordsByUserId(userId);
+		
+		Optional<Exercise> benchPress = findExerciseByName("Жим лёжа");
+		Optional<Exercise> squat = findExerciseByName("Приседания");
+		Optional<Exercise> deadlift = findExerciseByName("Становая тяга");
+		Optional<Exercise> pullups = findExerciseByName("Подтягивания");
+		Optional<Exercise> pushups = findExerciseByName("Отжимания");
+		
+		// макс. вес для жима лёжа
+		double maxBenchPress = benchPress.flatMap(
+				ex -> workoutExerciseRepository.findMaxWeightByUserIdAndExerciseId(userId, ex.getId()))
+				.orElse(0.0);
+		 
+		// макс. вес для приседания
+		double maxSquat = squat.flatMap(
+				ex -> workoutExerciseRepository.findMaxWeightByUserIdAndExerciseId(userId, ex.getId()))
+				.orElse(0.0);
+				
+		// макс. вес для становой тяги
+		double maxDeadlift = deadlift.flatMap(
+				ex -> workoutExerciseRepository.findMaxWeightByUserIdAndExerciseId(userId, ex.getId()))
+				.orElse(0.0);
+		
+		// макс. вес для подтягивания
+		double maxPullups = pullups.flatMap(
+				ex -> workoutExerciseRepository.findMaxWeightByUserIdAndExerciseId(userId, ex.getId()))
+				.orElse(0.0);
+		
+		// макс. вес для отжимания
+		double maxPushups = pushups.flatMap(
+				ex -> workoutExerciseRepository.findMaxWeightByUserIdAndExerciseId(userId, ex.getId()))
+				.orElse(0.0);
+		
+		
+		if (title.contains("первое силовое упражнение") && !repsExercises.isEmpty()) {
+			userAchievement.setProgressValue(1);
+		}
+		else if (title.contains("жим лёжа 50 кг") && maxBenchPress >= 50) {
+			userAchievement.setProgressValue( (int) maxBenchPress);
+		}
+		else if (title.contains("жим лёжа 100 кг") && maxBenchPress >= 100) {
+			userAchievement.setProgressValue( (int) maxBenchPress);
+		}
+		else if (title.contains("жим лёжа 150 кг") && maxBenchPress >= 150) {
+			userAchievement.setProgressValue( (int) maxBenchPress);
+		}
+		
+		else if (title.contains("приседания с 60 кг") && maxSquat >= 60) {
+			userAchievement.setProgressValue( (int) maxSquat);
+		}
+		else if (title.contains("приседания с 120 кг") && maxSquat >= 120) {
+			userAchievement.setProgressValue( (int) maxSquat);
+		}
+		else if (title.contains("приседания с 180 кг") && maxSquat >= 180) {
+			userAchievement.setProgressValue( (int) maxSquat);
+		}
+		
+		else if (title.contains("становая тяга 70 кг") && maxDeadlift >= 70) {
+			userAchievement.setProgressValue( (int) maxDeadlift);
+		}
+		else if (title.contains("становая тяга 140 кг") && maxDeadlift >= 140) {
+			userAchievement.setProgressValue( (int) maxDeadlift);
+		}
+		else if (title.contains("становая тяга 200 кг") && maxDeadlift >= 200) {
+			userAchievement.setProgressValue( (int) maxDeadlift);
+		}
+		
+		else if(title.contains("тоннаж 100 кг")) {
+			double totalVolume = calculateTotalVolume(repsExercises);
+			if (totalVolume >= 100) {
+				userAchievement.setProgressValue( (int) totalVolume);
+			}
+		}
+		
+		else if (title.contains("10 подтягиваний") && maxPullups >= 10) {
+			userAchievement.setProgressValue( (int) maxPullups);
+		}
+		else if (title.contains("20 подтягиваний") && maxPullups >= 20) {
+			userAchievement.setProgressValue( (int) maxPullups);
+		}
+		
+		else if (title.contains("10 отжиманий") && maxPushups >= 10) {
+			userAchievement.setProgressValue( (int) maxPushups);
+		}
+		else if (title.contains("20 отжиманий") && maxPushups >= 20) {
+			userAchievement.setProgressValue( (int) maxPushups);
+		}
+				
+		else if (title.contains("прогресс 20 кг")) {
+			double progress = calculateWeightProgress(userId);
+			if (progress >= 20) {
+				userAchievement.setProgressValue( (int) progress);
+			}
+		}
+		
+		else if (title.contains("5 рекордов") && personalRecords.size() >= 5) {
+			userAchievement.setProgressValue( personalRecords.size() );
+		}
+		else if (title.contains("10 рекордов") && personalRecords.size() >= 10) {
+			userAchievement.setProgressValue( personalRecords.size() );
+		}
+		else if (title.contains("25 рекордов") && personalRecords.size() >= 25) {
+			userAchievement.setProgressValue( personalRecords.size() );
+		}
+		
+		userAchievementRepository.save(userAchievement);
+	}
+	
+	
+	@Async
+	public void checkAchievementsAfterWorkout(Long userId) {
+		try {
+			Thread.sleep(1000);
+			checkAllAchievements(userId);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+}
